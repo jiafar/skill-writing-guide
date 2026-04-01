@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skill 写作实践 — 从一个文件到完整工程</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--primary:#ff6b35;--accent:#ef4444;--bg:#000;--bg-card:#111;--bg-card-hover:#1a1a1a;--text:#fff;--text-sec:#d4d4d4;--text-muted:#a3a3a3;--border:#262626;--grad:linear-gradient(135deg,#ff6b35 0%,#ef4444 100%)}
+*{margin:0;padding:0;box-sizing:border-box}html{scroll-behavior:smooth}
+body{font-family:'Noto Sans SC','Inter',sans-serif;background:var(--bg);color:var(--text);line-height:1.8;font-size:20px}
+.nav{position:fixed;right:2rem;top:50%;transform:translateY(-50%);z-index:100;display:flex;flex-direction:column;gap:10px}
+.nav-dot{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.15);cursor:pointer;transition:all .3s}
+.nav-dot:hover,.nav-dot.active{background:var(--primary);transform:scale(1.4)}
+
+/* hero */
+.hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4rem;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-200px;right:-200px;width:600px;height:600px;background:radial-gradient(circle,rgba(255,107,53,.15) 0%,transparent 70%);border-radius:50%;animation:pulse 8s ease-in-out infinite}
+.hero::after{content:'';position:absolute;bottom:-150px;left:-150px;width:500px;height:500px;background:radial-gradient(circle,rgba(239,68,68,.1) 0%,transparent 70%);border-radius:50%;animation:pulse 10s ease-in-out infinite reverse}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:.5}50%{transform:scale(1.2);opacity:.8}}
+.hero-content{position:relative;z-index:1}
+.hero-tag{display:inline-block;padding:.6rem 2rem;border:1px solid var(--primary);border-radius:999px;font-size:1.1rem;color:var(--primary);letter-spacing:.2em;text-transform:uppercase;margin-bottom:2rem}
+.hero h1{font-size:5rem;font-weight:900;line-height:1.1;margin-bottom:1.5rem}
+.hero h1 .hl{background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero .sub{font-size:1.6rem;color:var(--text-muted);max-width:700px;margin:0 auto}
+.scroll-hint{position:absolute;bottom:3rem;left:50%;transform:translateX(-50%);color:var(--text-muted);font-size:1rem;animation:bounce 2s infinite}
+@keyframes bounce{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(10px)}}
+
+/* sections */
+section{padding:6rem 8rem;border-bottom:1px solid var(--border);min-height:100vh;display:flex;flex-direction:column;justify-content:center}
+.sec-label{font-size:1rem;color:var(--primary);text-transform:uppercase;letter-spacing:.2em;font-weight:700;margin-bottom:1rem}
+.sec-title{font-size:3.5rem;font-weight:900;margin-bottom:2rem;line-height:1.2}
+.sec-title .o{color:var(--primary)}.sec-title .r{color:var(--accent)}.sec-title .b{color:#60a5fa}.sec-title .g{color:#4ade80}.sec-title .p{color:#a78bfa}
+.sec-desc{font-size:1.3rem;color:var(--text-sec);max-width:900px;margin-bottom:3rem}
+
+/* transition pages - FULL SCREEN BIG TEXT */
+.transition{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4rem 8rem;position:relative;overflow:hidden}
+.transition::before{content:'';position:absolute;width:700px;height:700px;background:radial-gradient(circle,rgba(255,107,53,.1) 0%,transparent 70%);border-radius:50%}
+.transition .tr-content{position:relative;z-index:1}
+.transition .tr-tag{display:inline-block;padding:.8rem 2.5rem;border-radius:999px;font-size:1.4rem;font-weight:800;margin-bottom:2.5rem}
+.transition h2{font-size:5rem;font-weight:900;margin-bottom:2rem;line-height:1.1}
+.transition .tr-sub{font-size:1.8rem;color:var(--text-sec);max-width:700px;margin:0 auto 2rem}
+.transition .tr-case{font-size:1.3rem;color:var(--text-muted)}
+
+/* grid */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:3.5rem;align-items:center}
+.cards-2{display:grid;grid-template-columns:1fr 1fr;gap:2rem;margin-top:2rem}
+.cards-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2rem;margin-top:2rem}
+.cards-4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:1.5rem;margin-top:2rem}
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:2.5rem;transition:all .3s}
+.card:hover{border-color:var(--primary);background:var(--bg-card-hover);transform:translateY(-4px)}
+.card h3{font-size:1.5rem;font-weight:800;margin-bottom:.8rem}
+.card p{color:var(--text-muted);font-size:1.1rem}
+
+/* code block */
+.code{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:2.5rem;font-family:'JetBrains Mono',monospace;font-size:1rem;line-height:2.2;overflow-x:auto}
+.ck{color:var(--primary)}.cv{color:#a78bfa}.cb{color:#4ade80}.ct{color:#60a5fa}.cc{color:var(--text-muted)}.cr{color:#f87171}
+
+/* highlight box */
+.hl-box{background:var(--bg-card);border-left:4px solid var(--primary);border-radius:0 16px 16px 0;padding:2rem 2.5rem;margin:2rem 0;max-width:900px}
+.hl-box p{font-size:1.3rem;color:var(--text-sec)}
+
+/* annotation */
+.anno{background:rgba(255,107,53,.08);border:1px dashed var(--primary);border-radius:12px;padding:1.5rem 2rem;margin-top:1.5rem;max-width:900px}
+.anno-label{font-size:.9rem;color:var(--primary);text-transform:uppercase;letter-spacing:.15em;font-weight:700;margin-bottom:.5rem}
+.anno p{font-size:1.1rem;color:var(--text-sec)}
+
+/* table */
+.tbl{width:100%;border-collapse:collapse;margin:2rem 0}
+.tbl th{background:var(--bg-card);color:var(--primary);padding:1rem 1.5rem;text-align:left;font-size:1.05rem;font-weight:700;border-bottom:2px solid var(--primary)}
+.tbl td{padding:1rem 1.5rem;border-bottom:1px solid var(--border);color:var(--text-sec);font-size:1.05rem}
+.tbl tr:hover td{background:var(--bg-card)}
+
+/* tags */
+.tag{display:inline-flex;align-items:center;gap:.5rem;padding:.6rem 1.2rem;border-radius:999px;font-size:1rem;font-weight:600}
+.tag-o{background:rgba(255,107,53,.15);color:#ff6b35;border:1px solid rgba(255,107,53,.3)}
+.tag-r{background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.3)}
+.tag-b{background:rgba(59,130,246,.15);color:#60a5fa;border:1px solid rgba(59,130,246,.3)}
+.tag-g{background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.3)}
+.tag-p{background:rgba(139,92,246,.15);color:#a78bfa;border:1px solid rgba(139,92,246,.3)}
+
+/* misc */
+.arrow-down{font-size:2.5rem;color:var(--primary);text-align:center;margin:1.5rem 0}
+.flow-row{display:flex;align-items:center;gap:1.2rem;margin:1rem 0}
+.flow-box{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1.2rem;flex:1;text-align:center}
+.flow-arrow{color:var(--primary);font-size:1.8rem;flex-shrink:0}
+.feat-list{list-style:none;padding:0}
+.feat-list li{display:flex;align-items:flex-start;gap:1rem;padding:1.2rem 0;border-bottom:1px solid var(--border);font-size:1.15rem}
+.feat-list li:last-child{border-bottom:none}
+.feat-icon{flex-shrink:0;width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.3rem}
+
+/* decision tree */
+.dt-node{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:1.5rem 2rem;margin-bottom:.5rem;display:flex;align-items:center;gap:1rem}
+.dt-q{font-weight:700;color:var(--text);flex:1;font-size:1.2rem}
+.dt-yes,.dt-no{font-size:1rem;font-weight:600;padding:.4rem 1rem;border-radius:999px}
+.dt-yes{background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.3)}
+.dt-no{background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.3)}
+.dt-result{background:var(--bg-card);border:2px solid var(--primary);border-radius:12px;padding:1.2rem 2rem;margin:0 0 1.5rem 3rem;font-weight:700;font-size:1.2rem}
+
+/* footer */
+.footer{padding:6rem 8rem;text-align:center;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.footer::before{content:'';position:absolute;width:800px;height:800px;background:radial-gradient(circle,rgba(255,107,53,.08) 0%,transparent 70%);border-radius:50%}
+.footer-c{position:relative;z-index:1}
+.footer h2{font-size:4rem;font-weight:900;margin-bottom:1.5rem}
+.footer p{font-size:1.5rem;color:var(--text-muted);max-width:700px;margin:0 auto}
+.footer-box{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:2.5rem 3rem;margin-top:2.5rem;display:inline-block;text-align:left}
+.footer-box p{font-size:1.2rem;margin:.6rem 0}
+</style>
+</head>
+<body>
+<nav class="nav" id="nav"></nav>
+
+<!-- ===== 1. HERO ===== -->
+<section class="hero" id="s0">
+<div class="hero-content">
+<span class="hero-tag">Skill 写作实践</span>
+<h1>从一个文件<br>到<span class="hl">完整工程</span></h1>
+<p class="sub">四种 Skill 类型 · 四个真实案例<br>一条从简单到复杂的升级路径</p>
+</div>
+<div class="scroll-hint">↓ 滚动浏览</div>
+</section>
+
+<!-- ===== 2. EVOLUTION CHAIN ===== -->
+<!-- ===== 1a. 进化链 - 三列对比 ===== -->
+<section id="s1">
+<span class="sec-label">为什么需要 Skill</span>
+<h2 class="sec-title">一条<span class="o">进化链</span></h2>
+<p class="sec-desc">从口头吩咐 → 纸质 SOP → 可安装工具包</p>
+<div style="max-width:1400px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:2.5rem;">
+<div class="card" style="border-top:4px solid var(--text-muted);padding:2.5rem;">
+<h3 style="color:var(--text-muted);font-size:1.8rem;margin-bottom:1.5rem;">💬 非结构化</h3>
+<div class="code" style="font-size:1.05rem;padding:1.5rem;line-height:2;">"帮我分析一下这个产品<br>在 Reddit 上有没有需求"</div>
+<div style="margin-top:1.8rem;display:flex;flex-direction:column;gap:.8rem;">
+<p style="font-size:1.2rem;">📦 载体：聊天框一句话</p>
+<p style="font-size:1.2rem;">🔄 复用：<span style="color:var(--accent)">❌ 用完即弃</span></p>
+<p style="font-size:1.2rem;">🎯 触发：人手动输入</p>
+<p style="font-size:1.2rem;">⚙️ 可执行：<span style="color:var(--accent)">❌</span></p>
+</div>
+</div>
+<div class="card" style="border-top:4px solid #60a5fa;padding:2.5rem;">
+<h3 style="color:#60a5fa;font-size:1.8rem;margin-bottom:1.5rem;">📋 结构化提示词</h3>
+<div class="code" style="font-size:1.05rem;padding:1.5rem;line-height:2;"><span class="ck"># Role:</span> <span class="cv">选品分析师</span><br><span class="ck">## Rules:</span><br><span class="cv">&nbsp; - 只引 ≥10 upvotes</span><br><span class="ck">## Output:</span><br><span class="cv">&nbsp; | 需求|热度|帖子数 |</span></div>
+<div style="margin-top:1.8rem;display:flex;flex-direction:column;gap:.8rem;">
+<p style="font-size:1.2rem;">📦 载体：一段文本</p>
+<p style="font-size:1.2rem;">🔄 复用：复制粘贴</p>
+<p style="font-size:1.2rem;">🎯 触发：人手动粘贴</p>
+<p style="font-size:1.2rem;">⚙️ 可执行：<span style="color:var(--accent)">❌</span></p>
+</div>
+</div>
+<div class="card" style="border-top:4px solid var(--primary);padding:2.5rem;border-color:var(--primary);">
+<h3 style="color:var(--primary);font-size:1.8rem;margin-bottom:1.5rem;">⚡ Skill</h3>
+<div class="code" style="font-size:1.05rem;padding:1.5rem;line-height:2;"><span class="ck">SKILL.md</span> <span class="cc">+ references/</span><br><span class="cb">&nbsp;+ scripts/</span><br><span class="cv">&nbsp;+ templates/</span><br><span class="ct">&nbsp;+ assets/</span></div>
+<div style="margin-top:1.8rem;display:flex;flex-direction:column;gap:.8rem;">
+<p style="font-size:1.2rem;">📦 载体：<strong>可安装文件包</strong></p>
+<p style="font-size:1.2rem;">🔄 复用：<strong>openclaw install</strong></p>
+<p style="font-size:1.2rem;">🎯 触发：<strong style="color:var(--primary)">AI 自动识别</strong></p>
+<p style="font-size:1.2rem;">⚙️ 可执行：<strong style="color:#4ade80">✅ scripts/</strong></p>
+</div>
+</div>
+</div>
+</section>
+
+<!-- ===== 1b. 进化链 - 总结 ===== -->
+<section id="s2">
+<span class="sec-label">为什么需要 Skill</span>
+<h2 class="sec-title">三个阶段，<span class="o">一个类比</span></h2>
+<div style="max-width:1200px;display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:1rem;align-items:center;margin-bottom:3rem;">
+<div class="card" style="padding:2.5rem;text-align:center;">
+<p style="font-size:3rem;margin-bottom:1rem;">🗣️</p>
+<h3 style="font-size:1.5rem;color:var(--text-muted);margin-bottom:1rem;">口头吩咐</h3>
+<p style="font-size:1.15rem;color:var(--text-sec);">"帮我做个红烧肉"<br>每次重新描述</p>
+</div>
+<div style="font-size:3rem;color:var(--primary);">→</div>
+<div class="card" style="padding:2.5rem;text-align:center;">
+<p style="font-size:3rem;margin-bottom:1rem;">📋</p>
+<h3 style="font-size:1.5rem;color:#60a5fa;margin-bottom:1rem;">纸质菜谱</h3>
+<p style="font-size:1.15rem;color:var(--text-sec);">步骤写在纸上<br>可以复制粘贴</p>
+</div>
+<div style="font-size:3rem;color:var(--primary);">→</div>
+<div class="card" style="padding:2.5rem;text-align:center;border-color:var(--primary);">
+<p style="font-size:3rem;margin-bottom:1rem;">📦</p>
+<h3 style="font-size:1.5rem;color:var(--primary);margin-bottom:1rem;">料理包</h3>
+<p style="font-size:1.15rem;color:var(--text-sec);">菜谱 + 调料包 + 计时器<br><strong style="color:var(--primary)">扫码就能做</strong></p>
+</div>
+</div>
+<div class="hl-box" style="max-width:1200px;">
+<p style="font-size:1.6rem;line-height:2;"><strong style="color:var(--primary)">Skill 就是 AI 的料理包：</strong><br>
+不只是告诉 AI「做什么」，而是把「怎么做」的<strong>全部经验</strong>打包成可安装的工具包。<br>
+AI 读完 description 自动识别 → 触发后读 SKILL.md → 按流程执行。<strong>零人工干预。</strong></p>
+</div>
+</section>
+
+<!-- ===== 3. OVERVIEW TABLE ===== -->
+<section id="s3">
+<span class="sec-label">全景图</span>
+<h2 class="sec-title">四种类型，<span class="o">一张表看懂</span></h2>
+<div style="max-width:1400px;display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:2rem;margin-top:1rem;">
+<div class="card" style="border-top:4px solid var(--primary);padding:2.5rem;">
+<h3 style="color:var(--primary);font-size:1.5rem;margin-bottom:1.5rem;">📄 知识型</h3>
+<p style="font-size:1.3rem;color:var(--text-muted);margin-bottom:1rem;">1 文件 · ~4KB</p>
+<p style="font-size:1.1rem;margin-bottom:.8rem;">SKILL.md 写满逻辑</p>
+<p style="font-size:1rem;color:var(--text-muted);margin-bottom:1rem;">reddit-product-demand</p>
+<div style="background:rgba(255,107,53,.12);border-radius:8px;padding:.8rem 1.2rem;font-size:1.1rem;color:var(--primary);">AI 自己就能完成</div>
+</div>
+<div class="card" style="border-top:4px solid #60a5fa;padding:2.5rem;">
+<h3 style="color:#60a5fa;font-size:1.5rem;margin-bottom:1.5rem;">🔧 操作型</h3>
+<p style="font-size:1.3rem;color:var(--text-muted);margin-bottom:1rem;">3 文件 · ~15KB</p>
+<p style="font-size:1.1rem;margin-bottom:.8rem;">决策树 + 工具调用</p>
+<p style="font-size:1rem;color:var(--text-muted);margin-bottom:1rem;">rufus-geo-optimizer</p>
+<div style="background:rgba(96,165,250,.12);border-radius:8px;padding:.8rem 1.2rem;font-size:1.1rem;color:#60a5fa;">AI 需要调用工具</div>
+</div>
+<div class="card" style="border-top:4px solid #a78bfa;padding:2.5rem;">
+<h3 style="color:#a78bfa;font-size:1.5rem;margin-bottom:1.5rem;">📁 引用文件型</h3>
+<p style="font-size:1.3rem;color:var(--text-muted);margin-bottom:1rem;">18 文件 · ~70KB</p>
+<p style="font-size:1.1rem;margin-bottom:.8rem;">SKILL.md 导航 + 按需加载</p>
+<p style="font-size:1rem;color:var(--text-muted);margin-bottom:1rem;">ppt-maker</p>
+<div style="background:rgba(167,139,250,.12);border-radius:8px;padding:.8rem 1.2rem;font-size:1.1rem;color:#a78bfa;">内容太多装不下</div>
+</div>
+<div class="card" style="border-top:4px solid #4ade80;padding:2.5rem;">
+<h3 style="color:#4ade80;font-size:1.5rem;margin-bottom:1.5rem;">⚡ 脚本型</h3>
+<p style="font-size:1.3rem;color:var(--text-muted);margin-bottom:1rem;">5 文件 · ~26KB</p>
+<p style="font-size:1.1rem;margin-bottom:.8rem;">exec 调脚本做重活</p>
+<p style="font-size:1rem;color:var(--text-muted);margin-bottom:1rem;">market-research</p>
+<div style="background:rgba(74,222,128,.12);border-radius:8px;padding:.8rem 1.2rem;font-size:1.1rem;color:#4ade80;">AI 做不到的事</div>
+</div>
+</div>
+<div class="hl-box" style="max-width:1400px;margin-top:3rem;"><p style="font-size:1.4rem;"><strong style="color:var(--primary)">核心观点：</strong>不是越复杂越好。选最简单够用的类型。能用知识型解决的，不要写脚本。</p></div>
+</section>
+
+<!-- ===== 3. STAIRCASE ===== -->
+<section id="s4">
+<span class="sec-label">递进逻辑</span>
+<h2 class="sec-title">一条<span class="o">升级路径</span></h2>
+<p class="sec-desc">每升一级，都是因为上一级不够用了</p>
+<div style="max-width:1000px;">
+<div class="card" style="margin-bottom:.8rem;border-left:5px solid var(--primary);padding:2rem 2.5rem;">
+<div style="display:flex;align-items:center;justify-content:space-between;"><div><h3 style="color:var(--primary);font-size:1.6rem;">Lv.1 📄 知识型</h3><p style="font-size:1.15rem;">一个 SKILL.md 写满 → AI 读完就会干</p></div><span class="tag tag-o">1 文件 · 4KB</span></div>
+</div>
+<p style="text-align:center;color:var(--accent);padding:.4rem;font-size:1.1rem;font-weight:700;">↓ 但 AI 需要调用工具（搜索/抓取/写入）呢？</p>
+<div class="card" style="margin-bottom:.5rem;border-left:5px solid #60a5fa;padding:1.5rem 2.5rem;">
+<div style="display:flex;align-items:center;justify-content:space-between;"><div><h3 style="color:#60a5fa;font-size:1.5rem;">Lv.2 🔧 操作型</h3><p style="font-size:1.1rem;">加决策树 + 评分标准 → AI 按规则操作工具</p></div><span class="tag tag-b">3 文件 · 15KB</span></div>
+</div>
+<p style="text-align:center;color:var(--accent);padding:.4rem;font-size:1.1rem;font-weight:700;">↓ 但内容太多（7主题×5模板）一个文件装不下？</p>
+<div class="card" style="margin-bottom:.5rem;border-left:5px solid #a78bfa;padding:1.5rem 2.5rem;">
+<div style="display:flex;align-items:center;justify-content:space-between;"><div><h3 style="color:#a78bfa;font-size:1.5rem;">Lv.3 📁 引用文件型</h3><p style="font-size:1.1rem;">拆成多目录 + 按需加载 → 省 70% token</p></div><span class="tag tag-p">18 文件 · 70KB</span></div>
+</div>
+<p style="text-align:center;color:var(--accent);padding:.4rem;font-size:1.1rem;font-weight:700;">↓ 但 AI 做不了（并行/API调用/长时间运行）？</p>
+<div class="card" style="border-left:5px solid #4ade80;padding:1.5rem 2.5rem;">
+<div style="display:flex;align-items:center;justify-content:space-between;"><div><h3 style="color:#4ade80;font-size:1.5rem;">Lv.4 ⚡ 脚本型</h3><p style="font-size:1.1rem;">脚本做重活 + AI 做调度 → 各做各擅长的</p></div><span class="tag tag-g">5 文件 · 26KB</span></div>
+</div>
+</div>
+</section>
+
+<!-- ===== 4. YAML ===== -->
+<section id="s5">
+<span class="sec-label">基础 · 所有类型通用</span>
+<h2 class="sec-title">YAML 头信息 — <span class="o">触发器</span></h2>
+<div class="two-col">
+<div class="code">
+<span class="cc">---</span><br>
+<span class="ck">name:</span> <span class="cv">reddit-product-demand</span><br>
+<span class="ck">description:</span> <span class="cv">在 Reddit 上搜索和分析</span><br>
+<span class="cv">&nbsp;&nbsp;商品需求。使用关键词、subreddit</span><br>
+<span class="cv">&nbsp;&nbsp;或产品类目挖掘用户真实的</span><br>
+<span class="cv">&nbsp;&nbsp;购买意向、痛点和未被满足的需求。</span><br>
+<span class="ck">version:</span> <span class="cb">1.0.0</span><br>
+<span class="ck">user-invocable:</span> <span class="cb">true</span><br>
+<span class="cc">---</span>
+</div>
+<div>
+<div class="anno">
+<div class="anno-label">📝 description 是常驻加载的</div>
+<p>AI 每次对话都看到 description，根据它判断是否触发。<br><strong style="color:var(--primary)">写好 description = 写好触发条件。</strong></p>
+</div>
+<div class="anno" style="margin-top:1.5rem;">
+<div class="anno-label">📝 四种类型 YAML 都一样</div>
+<p>YAML 头信息是统一规范，不管哪种类型都要写。<br><strong>后面不再重复讲。</strong></p>
+</div>
+</div>
+</div>
+</section>
+
+<!-- ===== 5. Lv.1 TRANSITION ===== -->
+<section class="transition" id="s6">
+<div class="tr-content">
+<div class="tr-tag tag-o" style="font-size:1.6rem;">Lv.1</div>
+<h2>📄 <span style="color:var(--primary)">知识型</span></h2>
+<p class="tr-sub">一个 SKILL.md，零代码<br>把专家经验写成 AI 能理解的 SOP</p>
+<p class="tr-case">案例：reddit-product-demand · 1 文件 · 4KB</p>
+</div>
+</section>
+
+<!-- ===== 6. 知识型 - 搜索词模板 ===== -->
+<section id="s7">
+<span class="sec-label">知识型 · 核心技巧</span>
+<h2 class="sec-title">专家经验<span class="o">模板化</span></h2>
+<p class="sec-desc">不写代码，把老选品员脑子里的搜索技巧写成公式</p>
+<div class="cards-3" style="max-width:1200px;">
+<div class="card">
+<h3 style="color:var(--primary)">🔍 需求类搜索词</h3>
+<p style="font-family:'JetBrains Mono',monospace;font-size:1rem;margin-top:.5rem;color:var(--text-sec);">"looking for" OR "recommend"<br>"best [X] for"<br>"alternative to [品牌]"</p>
+<p style="margin-top:1rem;font-size:1.1rem;">→ 用户在找什么</p>
+</div>
+<div class="card">
+<h3 style="color:var(--accent)">😤 痛点类搜索词</h3>
+<p style="font-family:'JetBrains Mono',monospace;font-size:1rem;margin-top:.5rem;color:var(--text-sec);">"problem with" OR "issue with"<br>"wish there was"<br>"worst [X]" OR "[X] broke"</p>
+<p style="margin-top:1rem;font-size:1.1rem;">→ 用户不满什么</p>
+</div>
+<div class="card">
+<h3 style="color:#60a5fa">💬 讨论类搜索词</h3>
+<p style="font-family:'JetBrains Mono',monospace;font-size:1rem;margin-top:.5rem;color:var(--text-sec);">"[X] review" OR "worth it"<br>"[X] vs"<br>"upgrade from [X]"</p>
+<p style="margin-top:1rem;font-size:1.1rem;">→ 用户在讨论什么</p>
+</div>
+</div>
+<div class="anno" style="max-width:1200px;margin:2rem auto 0;">
+<div class="anno-label">📝 知识型的核心价值</div>
+<p>你不需要写代码。只需要把<strong style="color:var(--primary)">专家经验模板化</strong>——搜索词公式、subreddit 映射表、输出模板。AI 读完就能复现资深选品员的工作流程。</p>
+</div>
+</section>
+
+<!-- ===== 7. 知识型 - 输出 + 铁律 ===== -->
+<section id="s8">
+<span class="sec-label">知识型 · 质量保障</span>
+<h2 class="sec-title"><span class="o">填空题</span>输出 + <span class="r">7 条铁律</span></h2>
+<div class="two-col" style="max-width:1200px;">
+<div>
+<h3 style="margin-bottom:1.5rem;font-size:1.8rem;">📋 7 大模块报告模板</h3>
+<ul class="feat-list">
+<li><div class="feat-icon" style="background:rgba(255,107,53,.15);">📊</div><div><strong>需求热度概览</strong></div></li>
+<li><div class="feat-icon" style="background:rgba(59,130,246,.15);">🏷️</div><div><strong>高频品牌</strong></div></li>
+<li><div class="feat-icon" style="background:rgba(239,68,68,.15);">😤</div><div><strong>核心痛点</strong></div></li>
+<li><div class="feat-icon" style="background:rgba(34,197,94,.15);">🌊</div><div><strong>蓝海机会</strong></div></li>
+<li><div class="feat-icon" style="background:rgba(139,92,246,.15);">💰</div><div><strong>价格敏感度</strong></div></li>
+<li><div class="feat-icon" style="background:rgba(255,255,255,.08);">🎯</div><div><strong>使用场景</strong></div></li>
+<li><div class="feat-icon" style="background:rgba(255,107,53,.15);">💡</div><div><strong>选品建议</strong></div></li>
+</ul>
+</div>
+<div>
+<h3 style="margin-bottom:1.5rem;font-size:1.8rem;">🛡️ 7 条铁律</h3>
+<div class="card" style="margin-bottom:1rem;padding:1.3rem 1.5rem;"><p style="font-size:1.1rem;"><strong>⚡ 数据质量</strong> — 只引 ≥10 upvotes 帖子</p></div>
+<div class="card" style="margin-bottom:1rem;padding:1.3rem 1.5rem;"><p style="font-size:1.1rem;"><strong>⏰ 时效性</strong> — 超 2 年标 ⚠️ 警告</p></div>
+<div class="card" style="margin-bottom:1rem;padding:1.3rem 1.5rem;"><p style="font-size:1.1rem;"><strong>📎 原文引用</strong> — 没链接 = 不可信</p></div>
+<div class="card" style="margin-bottom:1rem;padding:1.3rem 1.5rem;"><p style="font-size:1.1rem;"><strong>🔢 量化支撑</strong> — 禁止无数据判断</p></div>
+<div class="card" style="margin-bottom:1rem;padding:1.3rem 1.5rem;"><p style="font-size:1.1rem;"><strong>🎯 可执行</strong> — 具体到产品+价格+风险</p></div>
+<div class="card" style="margin-bottom:1rem;padding:1.3rem 1.5rem;"><p style="font-size:1.1rem;"><strong>🌐 交叉验证</strong> — ≥2 个 subreddit 确认</p></div>
+<div class="card" style="padding:1.3rem 1.5rem;"><p style="font-size:1.1rem;"><strong>⚠️ 标注局限</strong> — 样本量/地域偏差</p></div>
+</div>
+</div>
+</section>
+
+<!-- ===== 8. Lv.2 TRANSITION ===== -->
+<section class="transition" id="s9">
+<div class="tr-content">
+<div class="tr-tag tag-b" style="font-size:1.6rem;">Lv.2</div>
+<h2>🔧 <span style="color:#60a5fa">操作型</span></h2>
+<p class="tr-sub">AI 不再只是写报告<br>还需要<strong style="color:#60a5fa">调用工具</strong>执行操作</p>
+<p class="tr-case">案例：rufus-geo-optimizer · 3 文件 · 15KB</p>
+</div>
+</section>
+
+<!-- ===== 9. 操作型 - 决策树 ===== -->
+<section id="s10">
+<span class="sec-label">操作型 · 核心机制</span>
+<h2 class="sec-title">决策树 + <span class="b">评分标准</span></h2>
+<p class="sec-desc">操作型 vs 知识型的本质区别：AI 需要做判断，然后执行操作</p>
+<div class="two-col" style="max-width:1200px;">
+<div>
+<div class="code">
+<span class="cc"># 3 文件结构</span><br><br>
+<span class="ck">rufus-geo-optimizer/</span><br>
+<span class="ct">├── SKILL.md</span> <span class="cc"># 决策树 + 流程</span><br>
+<span class="ct">└── references/</span><br>
+<span class="cv">&nbsp;&nbsp;&nbsp; ├── scoring-rubric.md</span><br>
+<span class="cc">&nbsp;&nbsp;&nbsp; │&nbsp; # 六维评分标准</span><br>
+<span class="cv">&nbsp;&nbsp;&nbsp; └── cosmo-intent-mapping.md</span><br>
+<span class="cc">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; # COSMO 意图映射</span>
+</div>
+</div>
+<div>
+<h3 style="margin-bottom:1.5rem;font-size:1.6rem;">🌳 决策树</h3>
+<div class="card" style="padding:2rem;">
+<p style="font-size:1.2rem;"><strong>用户给了 ASIN？</strong></p>
+<p style="color:var(--text-sec);margin-top:1rem;font-size:1.15rem;">
+→ 是 → <span style="color:#60a5fa;font-weight:700;">审计模式</span>：抓数据 → 六维评分 → 优化建议<br><br>
+→ 否 → <span style="color:#4ade80;font-weight:700;">创建模式</span>：分析关键词 → 从零写 Listing
+</p>
+</div>
+<h3 style="margin:2rem 0 1rem;font-size:1.6rem;">📊 六维评分</h3>
+<div class="cards-3" style="margin-top:0;gap:1rem;">
+<div class="card" style="padding:1.2rem;text-align:center;"><h3 style="font-size:1.1rem;">标题</h3><p>/20分</p></div>
+<div class="card" style="padding:1.2rem;text-align:center;"><h3 style="font-size:1.1rem;">五点</h3><p>/20分</p></div>
+<div class="card" style="padding:1.2rem;text-align:center;"><h3 style="font-size:1.1rem;">描述</h3><p>/20分</p></div>
+<div class="card" style="padding:1.2rem;text-align:center;"><h3 style="font-size:1.1rem;">后端</h3><p>/15分</p></div>
+<div class="card" style="padding:1.2rem;text-align:center;"><h3 style="font-size:1.1rem;">图片</h3><p>/15分</p></div>
+<div class="card" style="padding:1.2rem;text-align:center;"><h3 style="font-size:1.1rem;">A+</h3><p>/10分</p></div>
+</div>
+</div>
+</div>
+<div class="hl-box" style="max-width:1200px;margin:1.5rem auto 0;">
+<p style="font-size:1.2rem;">操作型 = 知识型 + 工具调用 + 决策逻辑。references/ 放评分标准，SKILL.md 放决策树——<strong style="color:var(--primary)">这是走向引用文件型的萌芽。</strong></p>
+</div>
+</section>
+
+<!-- ===== 10. Lv.3 TRANSITION ===== -->
+<section class="transition" id="s11">
+<div class="tr-content">
+<div class="tr-tag tag-p" style="font-size:1.6rem;">Lv.3</div>
+<h2>📁 <span style="color:#a78bfa">引用文件型</span></h2>
+<p class="tr-sub">内容太多一个文件装不下<br>拆成多目录，<strong style="color:#a78bfa">按需加载省 70% token</strong></p>
+<p class="tr-case">案例：ppt-maker · 18 文件 · 70KB · 5模板×7主题=35组合</p>
+</div>
+</section>
+
+<!-- ===== 11. 引用文件型 - 渐进加载 ===== -->
+<section id="s12">
+<span class="sec-label">引用文件型 · 核心机制</span>
+<h2 class="sec-title"><span class="p">渐进式加载</span>省 Token</h2>
+<p class="sec-desc" style="margin-bottom:1.5rem;">不是全部加载，而是按需加载</p>
+<div style="max-width:1200px;display:grid;grid-template-columns:1fr 1fr;gap:2.5rem;align-items:start;">
+<!-- 左：三层流程 -->
+<div>
+<div class="card" style="padding:1.2rem 1.8rem;margin-bottom:.5rem;">
+<div style="display:flex;align-items:center;gap:1.2rem;">
+<span style="font-size:2rem;">🟢</span>
+<div style="flex:1;"><h3 style="font-size:1.25rem;">Layer 1 — description（常驻）</h3><p style="font-size:1rem;color:var(--text-sec);margin-top:.2rem;">每次对话都加载，判断是否触发</p></div>
+<span class="tag tag-g" style="font-size:1rem;white-space:nowrap;">~200B</span>
+</div>
+</div>
+<div class="arrow-down" style="margin:.3rem 0;">↓</div>
+<div class="card" style="padding:1.2rem 1.8rem;margin-bottom:.5rem;">
+<div style="display:flex;align-items:center;gap:1.2rem;">
+<span style="font-size:2rem;">🟡</span>
+<div style="flex:1;"><h3 style="font-size:1.25rem;">Layer 2 — SKILL.md（触发后）</h3><p style="font-size:1rem;color:var(--text-sec);margin-top:.2rem;">流程 + 选项表（7主题×5风格）</p></div>
+<span class="tag tag-o" style="font-size:1rem;white-space:nowrap;">2.7KB</span>
+</div>
+</div>
+<div class="arrow-down" style="margin:.3rem 0;">↓</div>
+<div class="card" style="padding:1.2rem 1.8rem;">
+<div style="display:flex;align-items:center;gap:1.2rem;">
+<span style="font-size:2rem;">🔴</span>
+<div style="flex:1;"><h3 style="font-size:1.25rem;">Layer 3 — 引用文件（按需）</h3><p style="font-size:1rem;color:var(--text-sec);margin-top:.2rem;">只加载选中的 1 主题 + 1 模板 + 1 示例</p></div>
+<span class="tag tag-r" style="font-size:1rem;white-space:nowrap;">~18KB</span>
+</div>
+</div>
+</div>
+<!-- 右：节省对比 -->
+<div style="display:flex;flex-direction:column;gap:1.2rem;justify-content:center;height:100%;">
+<div class="card" style="padding:2rem 2.5rem;border-color:var(--accent);">
+<p style="font-size:1.1rem;color:var(--text-muted);margin-bottom:.5rem;">全部加载</p>
+<p style="font-size:1.6rem;font-weight:700;">70KB → <span style="color:var(--accent)">17,500 tokens</span></p>
+</div>
+<div style="text-align:center;font-size:2rem;color:var(--primary);">↓</div>
+<div class="card" style="padding:2rem 2.5rem;border-color:var(--primary);">
+<p style="font-size:1.1rem;color:var(--text-muted);margin-bottom:.5rem;">渐进加载</p>
+<p style="font-size:1.6rem;font-weight:700;">~21KB → <span style="color:var(--primary)">5,250 tokens</span></p>
+</div>
+<div class="hl-box" style="margin:0;padding:1.5rem 2rem;">
+<p style="font-size:1.8rem;font-weight:900;text-align:center;"><strong style="color:var(--primary)">节省 70% token！</strong></p>
+</div>
+</div>
+</div>
+</section>
+
+<!-- ===== 12. 引用文件型 - 三层分离 ===== -->
+<section id="s13">
+<span class="sec-label">引用文件型 · 设计模式</span>
+<h2 class="sec-title">templates / assets / <span class="p">themes</span></h2>
+<p class="sec-desc">内容骨架 / 视觉骨架 / 皮肤 — 三层分离，自由组合</p>
+<div class="cards-3" style="max-width:1200px;">
+<div class="card">
+<h3 style="color:#a78bfa;font-size:1.4rem;">📝 templates/ — 写什么</h3>
+<p style="font-family:'JetBrains Mono',monospace;font-size:1rem;color:var(--text-sec);margin-top:.8rem;">## The Problem<br>{{pain_points}}<br>## What You Get<br>{{deliverables}}</p>
+<p style="margin-top:1rem;font-size:1.1rem;">给 AI 看 → 按章节填内容</p>
+</div>
+<div class="card">
+<h3 style="color:#60a5fa;font-size:1.4rem;">🖼️ assets/ — 长什么样</h3>
+<p style="font-family:'JetBrains Mono',monospace;font-size:1rem;color:var(--text-sec);margin-top:.8rem;">&lt;div class="hero"&gt;<br>&nbsp;&nbsp;&lt;h1&gt;{{title}}&lt;/h1&gt;<br>&lt;/div&gt;</p>
+<p style="margin-top:1rem;font-size:1.1rem;">给浏览器看 → HTML 骨架</p>
+</div>
+<div class="card">
+<h3 style="color:#4ade80;font-size:1.4rem;">🎨 themes/ — 什么颜色</h3>
+<p style="font-family:'JetBrains Mono',monospace;font-size:1rem;color:var(--text-sec);margin-top:.8rem;">--primary: #ff6b35;<br>--accent: #ef4444;<br>--bg: #000000;</p>
+<p style="margin-top:1rem;font-size:1.1rem;">CSS 变量 → 换主题换一文件</p>
+</div>
+</div>
+<div class="anno" style="max-width:1200px;margin:2rem auto 0;">
+<div class="anno-label">📝 5 × 7 = 35 种组合，只有 12 个文件</div>
+<p>分离的威力：换主题只改 CSS，换风格只改模板。<strong style="color:var(--primary)">1 个好示例 > 10 页文字规范。</strong></p>
+</div>
+</section>
+
+<!-- ===== 13. 引用文件型 - 7步执行流程 ===== -->
+<section id="s14">
+<span class="sec-label">引用文件型 · 执行流程</span>
+<h2 class="sec-title">6 步<span class="p">执行流程</span></h2>
+<p class="sec-desc">ppt-maker 的完整执行流程</p>
+<div style="max-width:1100px;">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:2rem;">
+<div>
+<div class="card" style="margin-bottom:1rem;padding:1.5rem 2rem;border-left:4px solid #a78bfa;">
+<p style="font-size:1.15rem;"><strong style="color:#a78bfa;">Step 1</strong> 读取 generation-guide.md</p>
+</div>
+<div class="card" style="margin-bottom:1rem;padding:1.5rem 2rem;border-left:4px solid #a78bfa;">
+<p style="font-size:1.15rem;"><strong style="color:#a78bfa;">Step 2</strong> 提炼内容，拆章节</p>
+</div>
+<div class="card" style="margin-bottom:1rem;padding:1.5rem 2rem;border-left:4px solid #a78bfa;">
+<p style="font-size:1.15rem;"><strong style="color:#a78bfa;">Step 3</strong> 读主题 CSS（按需加载）</p>
+</div>
+<div class="card" style="margin-bottom:1rem;padding:1.5rem 2rem;border-left:4px solid #a78bfa;">
+<p style="font-size:1.15rem;"><strong style="color:#a78bfa;">Step 4</strong> 读 HTML 模板（按需加载）</p>
+</div>
+<div class="card" style="margin-bottom:1rem;padding:1.5rem 2rem;border-left:4px solid #a78bfa;">
+<p style="font-size:1.15rem;"><strong style="color:#a78bfa;">Step 5</strong> 生成完整 HTML</p>
+</div>
+<div class="card" style="padding:1.5rem 2rem;border-left:4px solid #a78bfa;">
+<p style="font-size:1.15rem;"><strong style="color:#a78bfa;">Step 6</strong> open 预览 + 发送给用户</p>
+</div>
+</div>
+<div>
+<div class="card" style="height:100%;padding:2rem;">
+<h3 style="color:var(--primary);font-size:1.4rem;margin-bottom:1.5rem;">🔑 引用文件型的精髓</h3>
+<div style="font-size:1.15rem;color:var(--text-sec);line-height:2.2;">
+<p>1️⃣ SKILL.md 只做<strong>导航</strong>（2.7KB）</p>
+<p>2️⃣ 引用文件<strong>按需读取</strong></p>
+<p style="margin-left:1.5rem;color:var(--text-muted);font-size:1rem;">· 选了哪个主题就读哪个 CSS<br>· 选了哪个风格就读哪个模板<br>· 不读不需要的文件</p>
+<p>3️⃣ 示例 HTML <strong>胜过</strong> 100 条规范</p>
+<p>4️⃣ 三层分离 → <strong>自由组合</strong></p>
+<p>5️⃣ 单文件输出 → <strong>双击即用</strong></p>
+</div>
+<div class="anno" style="margin-top:1.5rem;">
+<div class="anno-label">📝 复用成本极低</div>
+<p style="font-size:1.05rem;">加一个新主题 = 加一个 CSS 文件<br>加一个新风格 = 加一个模板文件<br>不需要改 SKILL.md</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- ===== 14. Lv.4 TRANSITION ===== -->
+<section class="transition" id="s15">
+<div class="tr-content">
+<div class="tr-tag tag-g" style="font-size:1.6rem;">Lv.4</div>
+<h2>⚡ <span style="color:#4ade80">脚本型</span></h2>
+<p class="tr-sub">AI 做不到的事<br>并行执行 · API 调用 · 长时间运行<br><strong style="color:#4ade80">脚本做重活，AI 做调度</strong></p>
+<p class="tr-case">案例：market-research · 5 文件 · 26KB</p>
+</div>
+</section>
+
+<!-- ===== 14. 脚本型 - 并行 ===== -->
+<section id="s16">
+<span class="sec-label">脚本型 · 核心机制</span>
+<h2 class="sec-title"><span class="g">4 并行</span> → 下载 → 合并</h2>
+<p class="sec-desc">SKILL.md 只有 1.2KB — 核心就一个 exec 命令，重活全在脚本里</p>
+<div style="max-width:1000px;">
+<div class="flow-row">
+<div class="flow-box" style="border-color:var(--primary);padding:1.5rem;"><p style="font-size:2rem;">📊</p><strong style="font-size:1.1rem;">A 市场概览</strong></div>
+<div class="flow-box" style="border-color:#60a5fa;padding:1.5rem;"><p style="font-size:2rem;">💰</p><strong style="font-size:1.1rem;">B 价格+REVIEW</strong></div>
+<div class="flow-box" style="border-color:#a78bfa;padding:1.5rem;"><p style="font-size:2rem;">🏷️</p><strong style="font-size:1.1rem;">C 品牌+卖家</strong></div>
+<div class="flow-box" style="border-color:#4ade80;padding:1.5rem;"><p style="font-size:2rem;">🏆</p><strong style="font-size:1.1rem;">D 竞品Top10</strong></div>
+</div>
+<div class="arrow-down">↓ bash & + wait 并行 · 3-5 分钟</div>
+<div class="flow-row">
+<div class="flow-box" style="padding:1.5rem;"><strong style="font-size:1.1rem;">📥 下载 8 份 HTML</strong></div>
+<div class="flow-arrow">→</div>
+<div class="flow-box" style="padding:1.5rem;"><strong style="font-size:1.1rem;">📑 merge_html.py</strong></div>
+<div class="flow-arrow">→</div>
+<div class="flow-box" style="border-color:var(--primary);padding:1.5rem;"><strong style="font-size:1.1rem;">✅ 最终报告</strong></div>
+</div>
+</div>
+<div class="anno" style="max-width:1000px;margin-top:2rem;">
+<div class="anno-label">📝 知识型 SKILL.md = 4KB（写满逻辑）· 脚本型 SKILL.md = 1.2KB（只是触发器）</div>
+<p>越复杂的类型，SKILL.md 越轻——<strong style="color:var(--primary)">复杂度转移到了脚本里</strong>。</p>
+</div>
+</section>
+
+<!-- ===== 15. 脚本型 - 零LLM + prompt ===== -->
+<section id="s17">
+<span class="sec-label">脚本型 · 两条铁律</span>
+<h2 class="sec-title">零 LLM + <span class="g">Prompt 灵魂</span></h2>
+<div class="cards-2" style="max-width:1000px;">
+<div class="card" style="padding:2.5rem;">
+<h3 style="color:var(--accent);font-size:1.5rem;">🚫 零 LLM 开销</h3>
+<p style="color:var(--text-sec);margin-top:1.5rem;font-size:1.15rem;">
+脚本输出给脚本看，<strong style="color:var(--accent)">不给 LLM 看</strong><br><br>
+❌ 50KB JSON → LLM 解析<br>= <span style="color:var(--accent);">烧 12,500 tokens</span><br><br>
+✅ JSON → 脚本提取 5 行纯文本<br>= <span style="color:#4ade80;">零 token</span></p>
+</div>
+<div class="card" style="padding:2.5rem;">
+<h3 style="color:var(--primary);font-size:1.5rem;">💡 Prompt 才是灵魂</h3>
+<p style="color:var(--text-sec);margin-top:1.5rem;font-size:1.15rem;">
+脚本 = 容器<br><strong style="color:var(--primary);">prompt = 灵魂</strong><br><br>
+market-research.sh 最有价值的不是 bash 语法<br><br>
+是里面精心设计的<strong style="color:var(--primary)"> 4 组 prompt</strong>——每组精确定义调哪个工具、传什么参数、具体到每个字段</p>
+</div>
+</div>
+<div class="hl-box" style="max-width:1000px;margin-top:2rem;">
+<p><strong style="color:var(--primary)">复用套路：</strong>linkfox.py / run_task.sh / merge_html.py 通用组件所有市调 Skill 共享。做新 Skill？新建一个 .sh，改 prompt。</p>
+</div>
+</section>
+
+<!-- ===== 16. 四种公式对比 ===== -->
+<section id="s18">
+<span class="sec-label">总结</span>
+<h2 class="sec-title">四种类型 <span class="o">写作公式</span></h2>
+<table class="tbl" style="max-width:1200px;">
+<tr><th>步骤</th><th style="color:var(--primary)">📄 知识型</th><th style="color:#60a5fa">🔧 操作型</th><th style="color:#a78bfa">📁 引用文件型</th><th style="color:#4ade80">⚡ 脚本型</th></tr>
+<tr><td style="font-weight:700;">核心</td><td>搜索模板 + 映射表</td><td>决策树 + 评分标准</td><td>渐进加载 + 三层分离</td><td>exec + 编排脚本</td></tr>
+<tr><td style="font-weight:700;">输出</td><td>填空题式报告</td><td>评分 + 优化方案</td><td>生成文件</td><td>脚本生成文件</td></tr>
+<tr><td style="font-weight:700;">护栏</td><td>铁律（量化门槛）</td><td>致命错误 + 红线</td><td>注意事项</td><td>零 LLM 原则</td></tr>
+<tr><td style="font-weight:700;">SKILL.md</td><td>写满逻辑（~4KB）</td><td>流程+引用（~3KB）</td><td>导航目录（~2.7KB）</td><td>极简触发器（~1.2KB）</td></tr>
+</table>
+<div class="anno" style="max-width:1200px;margin-top:2rem;">
+<div class="anno-label">📝 规律</div>
+<p>越复杂的类型，SKILL.md 越<strong style="color:var(--primary)">轻量</strong>。知识型 SKILL.md 最重（4KB），脚本型最轻（1.2KB）。<strong>复杂度不是消失了，是转移到了引用文件和脚本里。</strong></p>
+</div>
+</section>
+
+<!-- ===== 17. 决策树 ===== -->
+<section id="s19">
+<span class="sec-label">实战指南</span>
+<h2 class="sec-title">该选<span class="o">哪种</span>？</h2>
+<p class="sec-desc">三个问题，帮你决定</p>
+<div style="max-width:1000px;display:grid;grid-template-columns:1fr 1fr;gap:2rem;align-items:start;">
+<div>
+<div class="dt-node" style="margin-bottom:.4rem;"><span class="dt-q">❶ AI 自己能完成吗？</span><span class="dt-yes">能 →</span></div>
+<div class="dt-result" style="border-color:var(--primary);color:var(--primary);margin-bottom:1rem;margin-left:1.5rem;">📄 知识型 — 一个 SKILL.md 搞定</div>
+<div class="dt-node" style="margin-bottom:.4rem;"><span class="dt-q">❷ 内容超过 8KB？</span><span class="dt-no">不超 →</span></div>
+<div class="dt-result" style="border-color:#60a5fa;color:#60a5fa;margin-bottom:1rem;margin-left:1.5rem;">🔧 操作型 — SKILL.md + references</div>
+<div class="dt-node" style="margin-bottom:.4rem;"><span class="dt-q">❷ 内容超过 8KB？</span><span class="dt-yes">超了 →</span></div>
+<div class="dt-result" style="border-color:#a78bfa;color:#a78bfa;margin-bottom:1rem;margin-left:1.5rem;">📁 引用文件型 — 拆目录 + 按需加载</div>
+<div class="dt-node" style="margin-bottom:.4rem;"><span class="dt-q">❸ AI 做不了？</span><span class="dt-yes">做不了 →</span></div>
+<div class="dt-result" style="border-color:#4ade80;color:#4ade80;margin-left:1.5rem;">⚡ 脚本型 — scripts/ 做重活</div>
+</div>
+<div class="hl-box" style="margin:0;align-self:center;">
+<p style="font-size:1.3rem;"><strong style="color:var(--primary)">选最简单够用的。</strong><br><br>能用知识型就别用操作型<br>能用操作型就别写脚本<br><br>过度工程化是第一大坑。</p>
+</div>
+</div>
+</section>
+
+<!-- ===== 18. FOOTER ===== -->
+<section class="footer" id="s20">
+<div class="footer-c">
+<h2 style="background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">从一个文件<br>到完整工程</h2>
+<p>四种类型，一条升级路径<br>每一步升级都有原因</p>
+<div class="footer-box">
+<p><span style="color:var(--primary)">📄 知识型</span> — 1 文件 · 专家经验模板化 · AI 读完就会</p>
+<p><span style="color:#60a5fa">🔧 操作型</span> — 3 文件 · 决策树+评分 · AI 按规则操作</p>
+<p><span style="color:#a78bfa">📁 引用文件型</span> — 18 文件 · 渐进加载 · 省 70% token</p>
+<p><span style="color:#4ade80">⚡ 脚本型</span> — 5 文件 · 脚本做重活 · 零 LLM 开销</p>
+</div>
+<p style="font-size:1.2rem;margin-top:2rem;color:var(--text-muted);">选最简单够用的。不是越复杂越好。</p>
+</div>
+</section>
+
+<script>
+const secs=document.querySelectorAll('section');
+const nav=document.getElementById('nav');
+secs.forEach((_,i)=>{const d=document.createElement('div');d.className='nav-dot';d.addEventListener('click',()=>secs[i].scrollIntoView({behavior:'smooth'}));nav.appendChild(d)});
+const obs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){const idx=Array.from(secs).indexOf(e.target);document.querySelectorAll('.nav-dot').forEach((d,i)=>d.classList.toggle('active',i===idx))}})},{threshold:0.4});
+secs.forEach(s=>obs.observe(s));
+</script>
+</body>
+</html>
